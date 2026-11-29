@@ -94,6 +94,14 @@ All notable changes to `brightspace-api` are documented here. Format follows
 
 ### Fixed
 
+- `.env.example` now lists every `D2L_*` variable the code reads. It lacked `D2L_NOTIFY`,
+  `D2L_CAMPUS`, `D2L_DOWNLOAD_ROOTS`, `D2L_HEADLESS`, `D2L_PASSWORDLESS`, `D2L_REMEMBER_MFA` and
+  `D2L_TOTP_SECRET`, and its claim that no environment variable supplies an MFA code was wrong
+  since `D2L_TOTP_SECRET` was added. The new `tests/release/env-example.test.ts` fails, naming the
+  variable, when `src/` reads a `D2L_*` name that `.env.example` does not list. Adapted from
+  [RohanMuppa/brightspace-mcp-server#509](https://github.com/RohanMuppa/brightspace-mcp-server/pull/509)
+  (fixes [#136](https://github.com/RohanMuppa/Brightspace-API/issues/136)).
+
 - `getDiscussions` read forum descriptions (and every topic description in the course-wide list)
   from D2L's `RichText.Text`, which is plaintext only: links lost their URLs, and a description
   held only in `Html` came back empty from the list while the single-topic view showed it.
