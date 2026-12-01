@@ -309,7 +309,7 @@ describe("a caller whose sign-in found another process holding the lock", () => 
     expect(call.error).toMatchObject({ kind: "automaticPending" });
   });
 
-  it("still reports the number once to a parallel batch, and none of the batch waits", async () => {
+  it("gives every call in a parallel batch the number, and the full instructions once, without any of the batch waiting", async () => {
     const runner = new AuthRunner({ sessionDir });
 
     const calls = Array.from({ length: 5 }, () => track(runner.run()));
@@ -318,7 +318,8 @@ describe("a caller whose sign-in found another process holding the lock", () => 
 
     expect(calls.every((call) => call.settled)).toBe(true);
     const texts = calls.map((call) => answerText(call.error));
-    expect(texts.filter((text) => text.includes("72"))).toHaveLength(1);
+    expect(texts.filter((text) => text.includes("enter 72"))).toHaveLength(5);
+    expect(texts.filter((text) => text.includes("Calling again doesn't send a new prompt"))).toHaveLength(1);
     expect(spawn).toHaveBeenCalledTimes(1);
   });
 
@@ -474,7 +475,7 @@ describe("a caller whose sign-in found another process still starting its own", 
     expect(answerText(call.error)).not.toMatch(/another process/i);
   });
 
-  it("gives a parallel batch one sign-in check and the number once", async () => {
+  it("gives a parallel batch one sign-in check, the number in every answer, and the full instructions once", async () => {
     const runner = new AuthRunner({ sessionDir });
     const calls = [track(runner.run()), track(runner.run()), track(runner.run())];
     await relayStarting(child);
@@ -485,7 +486,8 @@ describe("a caller whose sign-in found another process still starting its own", 
     expect(vi.mocked(spawn)).toHaveBeenCalledTimes(1);
     expect(calls.every((call) => call.settled)).toBe(true);
     const texts = calls.map((call) => answerText(call.error));
-    expect(texts.filter((text) => text.includes("72"))).toHaveLength(1);
+    expect(texts.filter((text) => text.includes("enter 72"))).toHaveLength(3);
+    expect(texts.filter((text) => text.includes("Calling again doesn't send a new prompt"))).toHaveLength(1);
   });
 
   it("waits on the owner without waiting for its own lock check to exit", async () => {

@@ -62,6 +62,18 @@ describe("toPublicError", () => {
     expect(error.message).not.toContain(SECRET);
   });
 
+  // brightspace-mcp-server#511, ported here: the short report for the other
+  // calls in a batch used to drop the number entirely, leaving a caller that
+  // only saw a duplicate answer with nothing to act on until the owner's
+  // answer arrived (if it ever did). Every answer now leads with the number.
+  it("still leads a duplicate mfaPending report with the number instead of dropping it", () => {
+    const error = toPublicError(new AuthProcessError("mfaPending", SECRET, "47", true)) as { numberMatch?: string; message: string };
+    expect(error.message).toContain("enter 47");
+    expect(error.message).toMatch(/another call/i);
+    expect(error.numberMatch).toBe("47");
+    expect(error.message).not.toContain(SECRET);
+  });
+
   it("maps a non-mfaPending AuthProcessError to BrightspaceAuthFailedError", () => {
     const error = toPublicError(new AuthProcessError("busy", SECRET));
     expect(error.code).toBe("BRIGHTSPACE_AUTH_FAILED");

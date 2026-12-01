@@ -93,12 +93,19 @@ const MFA_RETRY_GUIDANCE =
 /**
  * Another call in the same parallel batch already carried this exact
  * challenge in full (brightspace-mcp-server#212, ported as #27). Repeating
- * the number and the instructions in every response made a batch unreadable;
- * one short line is enough for this call.
+ * the full instructions in every response made a batch unreadable; one short
+ * line is enough for this call. The number itself is still led with
+ * (brightspace-mcp-server#511, ported here): the owner's full answer can
+ * reach the caller late, or be swallowed entirely, and a short answer with
+ * nothing to act on left the caller with no number at all.
  */
-const MFA_ALREADY_REPORTED =
-  "Brightspace sign-in is already in progress; another call in this batch has the number to approve. " +
-  "Retry this call once the sign-in completes.";
+function mfaAlreadyReported(numberMatch: string | undefined): string {
+  const step = numberMatch
+    ? `Open Microsoft Authenticator and enter ${numberMatch} within 5 minutes`
+    : "Approve the sign-in request on your phone (Microsoft Authenticator or Duo)";
+  return `${step}: Brightspace sign-in is already in progress. Another call in this batch has the full ` +
+    "instructions. Retry this call once the sign-in completes.";
+}
 
 export class BrightspaceMfaPendingError extends BrightspaceError {
   readonly numberMatch?: string;
@@ -106,13 +113,13 @@ export class BrightspaceMfaPendingError extends BrightspaceError {
     super(
       "BRIGHTSPACE_MFA_PENDING",
       duplicate
-        ? MFA_ALREADY_REPORTED
+        ? mfaAlreadyReported(numberMatch)
         : numberMatch
           ? `Open Microsoft Authenticator and enter ${numberMatch} within 5 minutes. ${MFA_RETRY_GUIDANCE}`
           : `Approve the sign-in request on your phone (Microsoft Authenticator or Duo). ${MFA_RETRY_GUIDANCE}`,
     );
     this.name = "BrightspaceMfaPendingError";
-    this.numberMatch = duplicate ? undefined : numberMatch;
+    this.numberMatch = numberMatch;
   }
 }
 
