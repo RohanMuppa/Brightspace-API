@@ -12,9 +12,10 @@ import { toPublicError } from "../../src/errors.js";
  * the batch. The sign-in itself was already shared (AuthRunner's inFlight /
  * childDone joining); only the *report* was repeated. Intended behavior
  * (single-flight report): the first call to report a challenge carries it in
- * full; the rest get a short "sign-in already in progress" answer without the
- * digits. The digits must still reach someone if the first answer is lost
- * (brightspace-mcp-server#201).
+ * full; the rest get a short "sign-in already in progress" answer that still
+ * leads with the digits (brightspace-mcp-server#511, ported here: the owner's
+ * full answer can reach the caller late or not at all). The digits must
+ * still reach someone if the first answer is lost (brightspace-mcp-server#201).
  */
 
 vi.mock("node:child_process", () => ({ spawn: vi.fn(), execFileSync: vi.fn() }));
@@ -23,8 +24,11 @@ vi.mock("../../src/utils/logger.js", () => ({ log: vi.fn() }));
 const children: EventEmitter[] = [];
 const NUMBER = "47";
 const BATCH = 5;
+// Both the full notice and the short duplicate answer now lead with
+// "Open Microsoft Authenticator and enter N within 5 minutes" (#511), so the
+// full notice has to be told apart by wording only it carries.
 /** Wording only the full notice carries. */
-const LONG_NOTICE = /Open Microsoft Authenticator/;
+const LONG_NOTICE = /Calling again doesn't send a new prompt/;
 
 function mockChild() {
   const child = Object.assign(new EventEmitter(), {
@@ -72,14 +76,14 @@ describe("a parallel batch of calls against an expired session", () => {
     return Array.from({ length: BATCH }, () => answer(runner.run()));
   }
 
-  it("puts the number-match digits in exactly one response, not one per call", async () => {
+  it("puts the number-match digits in every response", async () => {
     const runner = new AuthRunner();
     const answers = batchAnswers(runner);
     child.stdout.write(`MFA_NUMBER:${NUMBER}\n`);
 
     const texts = await Promise.all(answers);
 
-    expect(withDigits(texts)).toHaveLength(1);
+    expect(withDigits(texts)).toHaveLength(BATCH);
   });
 
   it("puts the full sign-in instructions in exactly one response, not one per call", async () => {
@@ -92,7 +96,7 @@ describe("a parallel batch of calls against an expired session", () => {
     expect(withLongNotice(texts)).toHaveLength(1);
   });
 
-  it("gives the owner the digits and full notice, and every other call a short retry answer", async () => {
+  it("gives the owner the digits and full notice, and every other call a short answer with the digits", async () => {
     const runner = new AuthRunner();
     const answers = batchAnswers(runner);
     child.stdout.write(`MFA_NUMBER:${NUMBER}\n`);
@@ -102,8 +106,9 @@ describe("a parallel batch of calls against an expired session", () => {
     expect(owner).toContain(NUMBER);
     expect(owner).toMatch(LONG_NOTICE);
     for (const text of contenders) {
-      expect(text).toMatch(/sign-in is already in progress/i);
-      expect(text).not.toContain(NUMBER);
+      expect(text).toMatch(/another call/i);
+      expect(text).toContain(`enter ${NUMBER}`);
+      expect(text).not.toMatch(LONG_NOTICE);
       expect(text.length).toBeLessThan(owner.length / 2);
     }
   });

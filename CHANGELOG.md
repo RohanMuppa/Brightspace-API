@@ -94,6 +94,19 @@ All notable changes to `brightspace-api` are documented here. Format follows
 
 ### Fixed
 
+- A short "sign-in already in progress" answer to a non-owning call in a parallel batch
+  (`BrightspaceMfaPendingError` with `duplicate: true`) dropped the approval number entirely, so a
+  caller that only saw that answer — because the owning call's full answer arrived late or was
+  lost — had nothing to act on. Every such answer now leads with the number too; the full
+  instructions are still given only once. `numberMatch` on the error is no longer cleared for a
+  duplicate report. Ported from
+  [RohanMuppa/brightspace-mcp-server#511](https://github.com/RohanMuppa/brightspace-mcp-server/pull/511)
+  (fixes [#138](https://github.com/RohanMuppa/Brightspace-API/issues/138)); this repo has no MCP
+  server, elicitation prompt, or tool-call batching, so the upstream PR's `AuthRunner.toldApproval`
+  / `signInWithApprovalPrompt` retry-vs-first-call change does not apply here — only its "every
+  answer carries the number" half does, which this repo already had a direct analogue of
+  (`MFA_ALREADY_REPORTED`, ported earlier as #27).
+
 - `.env.example` now lists every `D2L_*` variable the code reads. It lacked `D2L_NOTIFY`,
   `D2L_CAMPUS`, `D2L_DOWNLOAD_ROOTS`, `D2L_HEADLESS`, `D2L_PASSWORDLESS`, `D2L_REMEMBER_MFA` and
   `D2L_TOTP_SECRET`, and its claim that no environment variable supplies an MFA code was wrong
