@@ -94,6 +94,13 @@ All notable changes to `brightspace-api` are documented here. Format follows
 
 ### Fixed
 
+- `package-lock.json` moves `cross-spawn` from 7.0.6 to 7.1.2 (reached through
+  `trash` -> `xdg-trashdir` -> `@sindresorhus/df` -> `execa@2.1.0`), clearing the critical advisory
+  [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m). `package.json` is
+  unchanged. Ported from
+  [RohanMuppa/brightspace-mcp-server#513](https://github.com/RohanMuppa/brightspace-mcp-server/pull/513)
+  (fixes [#140](https://github.com/RohanMuppa/Brightspace-API/issues/140)).
+
 - A short "sign-in already in progress" answer to a non-owning call in a parallel batch
   (`BrightspaceMfaPendingError` with `duplicate: true`) dropped the approval number entirely, so a
   caller that only saw that answer — because the owning call's full answer arrived late or was
