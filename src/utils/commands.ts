@@ -20,6 +20,9 @@ export const PACKAGE_NAME = "brightspace-api";
 /** Re-authenticate. Always runs the current published release. */
 export const AUTH_COMMAND = `npx -y ${PACKAGE_NAME}@latest auth`;
 
+/** Sign out, optionally choosing a scope. Always runs the current published release. */
+export const LOGOUT_COMMAND = `${AUTH_COMMAND} --logout`;
+
 /** Re-run the setup wizard. Always runs the current published release. */
 export const SETUP_COMMAND = `npx -y ${PACKAGE_NAME}@latest setup`;
 

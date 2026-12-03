@@ -7,6 +7,21 @@ All notable changes to `brightspace-api` are documented here. Format follows
 
 ### Added
 
+- `auth --logout` can now choose how far the sign-out goes: `--this-computer` (the existing
+  behaviour) or `--everywhere`, which also ends the saved session on the school's Brightspace
+  server (`GET /d2l/logout`, confirmed only when `/d2l/home` then answers as signed out, since
+  D2L documents no logout route) and prints the Microsoft Security info page
+  (`https://mysignins.microsoft.com/security-info`) for signing the school account out on other
+  devices. With neither flag, a terminal is asked; a script or AI agent (no terminal) gets exactly
+  the same local-only sign-out as before (`chooseLogoutScope`, `src/auth/logout.ts`). Giving both
+  flags is a usage error (exit 2). No scope ever deletes the saved password or authenticator key.
+  Ported from
+  [RohanMuppa/brightspace-mcp-server#516](https://github.com/RohanMuppa/brightspace-mcp-server/pull/516)
+  (fixes [#143](https://github.com/RohanMuppa/Brightspace-API/issues/143)); this repo has no MCP
+  tool registry, so only `auth --logout` gains the scope choice, not a `sign_out` tool. It also has
+  no `fresh-user` command, so the upstream PR's unrelated `fresh-user --reset-authenticator`
+  removal does not apply here.
+
 - macOS system notifications, through the new `src/utils/notify.ts` (`/usr/bin/osascript`, the
   text always passed as `argv` after `--`, never inside the script; never throws; 5 s timeout;
   `D2L_NOTIFY=0` turns it off; a no-op off macOS). The sign-in approval number now also shows as a
