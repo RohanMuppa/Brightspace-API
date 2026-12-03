@@ -155,18 +155,27 @@ method's JSON result to stdout, and exits `0`.
 | `brightspace transcript --course ID --topic ID` (or `--url URL`) | `getVideoTranscript` |
 | `brightspace info` | `getInfo` |
 | `brightspace auth` | sign in once (opens the MFA flow); same as `brightspace-auth` |
-| `brightspace auth --logout` | end this computer's saved session early; same as `brightspace-auth --logout` |
+| `brightspace auth --logout [--this-computer \| --everywhere]` | end this computer's saved session early, optionally also ending it on the school's server; same as `brightspace-auth --logout` |
 | `brightspace setup` | save school and credentials; same as `brightspace-setup` |
 | `brightspace --help` / `<command> --help` | usage |
 
 **To sign out early** (on a shared computer, say), run `npx -y brightspace-api@latest auth --logout`.
 It deletes this computer's saved Brightspace session, so the next request does a full sign-in.
-Your saved password, authenticator enrollment, and `config.json` are kept. It only clears this
-computer; it does not sign you out of Microsoft or Brightspace anywhere else. Another script or
+Your saved password, authenticator enrollment, and `config.json` are kept. On a terminal it asks
+whether to sign out on this computer only or everywhere; `--this-computer` or `--everywhere`
+answers that without asking (giving both is a usage error), and with neither flag and no terminal
+it signs out on this computer only, same as before this option existed. Another script or
 process already running against this session (including a sibling `brightspace-mcp-server`)
 notices on its next request and signs in again from scratch; one started before this update may
 keep answering for up to an hour (the token lifetime) — restart it to drop that right away. If a
 sign-in is in progress, it refuses and deletes nothing.
+
+`--everywhere` also ends the saved session on the school's Brightspace server and prints the
+Microsoft Security info page (`https://mysignins.microsoft.com/security-info`) for signing the
+school account out on other devices; this still keeps your saved password and authenticator key.
+Ending the server session is unverified — D2L documents no logout route — so it is confirmed only
+when Brightspace's own home page then answers as signed out; if that cannot be confirmed, this
+computer is still signed out, but the command exits 1 and says so.
 
 Errors go to **stderr** as `{"error":{"code":…,"message":…}}`, and stdout carries only the
 JSON result — safe to pipe into `jq`:

@@ -67,12 +67,13 @@ function resolveAccountLocation(store: ConfigStoreData | null): {
  * Where the configured account keeps its saved session. Unlike loadConfig it
  * reads no password and migrates nothing, so it works when the credential
  * store is locked. `sessionDir` holds the account's files; `sessionRoot` is
- * the directory above any `accounts/<hash>/` layer.
+ * the directory above any `accounts/<hash>/` layer. `baseUrl` is the school
+ * `auth --logout --everywhere` ends the session with.
  */
-export function resolveSessionLocation(): { sessionDir: string; sessionRoot: string } {
+export function resolveSessionLocation(): { sessionDir: string; sessionRoot: string; baseUrl: string } {
   dotenv.config({ quiet: true });
-  const { sessionDir, sessionRoot } = resolveAccountLocation(readConfigStore());
-  return { sessionDir, sessionRoot };
+  const { sessionDir, sessionRoot, baseUrl } = resolveAccountLocation(readConfigStore());
+  return { sessionDir, sessionRoot, baseUrl };
 }
 
 export async function loadConfig(options: LoadConfigOptions = {}): Promise<AppConfig> {

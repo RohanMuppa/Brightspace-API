@@ -12,7 +12,7 @@ import { MfaApprovalError } from "./auth/sso-flow.js";
 import { retireLegacyProfile } from "./auth/legacy-profile.js";
 import { AuthenticationInProgressError } from "./auth/auth-lock.js";
 import { AUTOMATIC_PENDING_MARKER, MFA_HELD_MARKER, challengeMarker, relayedLockLines } from "./auth/mfa-challenge.js";
-import { runLogout } from "./auth/logout.js";
+import { chooseLogoutScope, LogoutUsageError, runLogout } from "./auth/logout.js";
 import { AUTH_COMMAND, SETUP_COMMAND } from "./utils/commands.js";
 import { BrowserInstallError } from "./utils/browser-install.js";
 import { causeSummaries } from "./auth/error-cause.js";
@@ -34,11 +34,29 @@ async function requestMfaCode(): Promise<string> {
   }
 }
 
+async function askLine(question: string): Promise<string> {
+  const rl = createInterface({ input: process.stdin, output: process.stderr });
+  try {
+    return await rl.question(question);
+  } finally {
+    rl.close();
+  }
+}
+
 async function main(): Promise<void> {
-  // Local and offline: no banner, no browser. It only deletes this machine's
-  // saved session files.
+  // No banner, no browser. Only --everywhere goes online, to end the
+  // session on the school's server.
   if (process.argv.includes("--logout")) {
-    process.exitCode = await runLogout();
+    try {
+      // Only a person at a terminal is asked; a script keeps the local sign-out.
+      const terminal = Boolean(process.stdin.isTTY && process.stdout.isTTY);
+      const scope = await chooseLogoutScope(process.argv, terminal ? askLine : undefined);
+      process.exitCode = await runLogout({ scope });
+    } catch (error) {
+      if (!(error instanceof LogoutUsageError)) throw error;
+      console.error(error.message);
+      process.exitCode = 2;
+    }
     return;
   }
 
